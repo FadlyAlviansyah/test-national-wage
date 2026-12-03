@@ -4,28 +4,23 @@ namespace App\Imports;
 
 use App\Models\Provinsi;
 use App\Models\Ump;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class UmpImport implements ToCollection, WithHeadingRow
+class UmpImport
 {
-    public function collection(Collection $rows)
+    public function import(array $rows): void
     {
         $errors = [];
 
         foreach ($rows as $index => $row) {
-            // Baris data di Excel dimulai setelah header (baris ke-1 = header, baris ke-2 = data pertama)
-            $excelRow = $index + 2;
+            $excelRow = $row['_excel_row'] ?? $index + 2;
 
             $kodeProvinsi = trim((string) ($row['kode_provinsi'] ?? ''));
             $namaProvinsi = trim((string) ($row['nama_provinsi'] ?? ''));
             $tahun = $row['tahun'] ?? null;
             $nominal = $row['nominal'] ?? null;
 
-            // Lewati baris yang benar-benar kosong semua
             if (
                 $kodeProvinsi === '' &&
                 $namaProvinsi === '' &&
@@ -35,7 +30,6 @@ class UmpImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
-            // Bersihkan tanda pemisah ribuan jika ada (misal 2.500.000 atau 2,500,000)
             if (is_string($nominal)) {
                 $cleanedNominal = preg_replace('/[^\d.]/', '', str_replace(',', '', $nominal));
                 if (substr_count($cleanedNominal, '.') > 1) {
@@ -68,21 +62,22 @@ class UmpImport implements ToCollection, WithHeadingRow
                 foreach ($validator->errors()->all() as $msg) {
                     $errors[] = $msg;
                 }
+
                 continue;
             }
 
-            // Cari provinsi berdasarkan kode_provinsi atau nama_provinsi
             $provinsi = null;
             if ($kodeProvinsi !== '') {
                 $provinsi = Provinsi::where('kode_provinsi', $kodeProvinsi)->first();
             }
-            if (!$provinsi && $namaProvinsi !== '') {
+            if (! $provinsi && $namaProvinsi !== '') {
                 $provinsi = Provinsi::whereRaw('LOWER(nama_provinsi) = ?', [mb_strtolower($namaProvinsi)])->first();
             }
 
-            if (!$provinsi) {
+            if (! $provinsi) {
                 $labelProvinsi = $kodeProvinsi !== '' ? $kodeProvinsi : $namaProvinsi;
                 $errors[] = "Baris {$excelRow}: provinsi '{$labelProvinsi}' tidak ditemukan di database.";
+
                 continue;
             }
 
@@ -97,7 +92,7 @@ class UmpImport implements ToCollection, WithHeadingRow
             );
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             throw ValidationException::withMessages([
                 'import_errors' => $errors,
             ]);

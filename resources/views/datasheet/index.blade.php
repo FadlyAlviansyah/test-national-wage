@@ -85,14 +85,14 @@
                 <!-- Export Buttons Group -->
                 <div class="flex items-center gap-2">
                     @auth
-                        <a id="btn-export-xlsx" href="{{ route('datasheet.export', array_merge(request()->query(), ['format' => 'xlsx'])) }}" class="btn-tactile-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 shadow-sm">
+                        <button type="button" id="btn-export-xlsx" data-excel-export data-format="xlsx" data-export-url="{{ route('datasheet.export', request()->query()) }}" class="btn-tactile-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-file-excel"></i>
                             <span>Unduh Excel (.xlsx)</span>
-                        </a>
-                        <a id="btn-export-csv" href="{{ route('datasheet.export', array_merge(request()->query(), ['format' => 'csv'])) }}" class="btn-tactile-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5">
+                        </button>
+                        <button type="button" id="btn-export-csv" data-excel-export data-format="csv" data-export-url="{{ route('datasheet.export', request()->query()) }}" class="btn-tactile-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-file-csv"></i>
                             <span>Unduh CSV</span>
-                        </a>
+                        </button>
                     @else
                         <div class="flex items-center gap-2">
                             <span class="text-[11px] text-slate-500 font-semibold hidden sm:inline">Unduh file memerlukan akun:</span>
@@ -105,6 +105,7 @@
                 </div>
             </div>
 
+            <p id="spreadsheet-status" class="sm:col-span-3 text-xs text-slate-500" role="status" aria-live="polite"></p>
         </form>
     </section>
 
@@ -208,11 +209,11 @@
 
                 if (xlsxBtn) {
                     params.set('format', 'xlsx');
-                    xlsxBtn.href = `${baseUrl}?${params.toString()}`;
+                    xlsxBtn.dataset.exportUrl = `${baseUrl}?${params.toString()}`;
                 }
                 if (csvBtn) {
                     params.set('format', 'csv');
-                    csvBtn.href = `${baseUrl}?${params.toString()}`;
+                    csvBtn.dataset.exportUrl = `${baseUrl}?${params.toString()}`;
                 }
             }
 

@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Exports\CustomDatasheetExport;
 use App\Models\Provinsi;
 use App\Models\Ump;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Facades\Excel;
 
 class DatasheetController extends Controller
 {
@@ -49,16 +50,16 @@ class DatasheetController extends Controller
         ));
     }
 
-    public function export(Request $request)
+    public function export(Request $request): JsonResponse|RedirectResponse
     {
         // Enforce role filtration: guests cannot download
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('login')
                 ->with('warning', 'Akses Terbatas: Silakan masuk atau daftar terlebih dahulu untuk mengunduh file datasheet Excel/CSV.');
         }
 
         $format = strtolower((string) $request->input('format', 'xlsx'));
-        if (!in_array($format, ['xlsx', 'csv'], true)) {
+        if (! in_array($format, ['xlsx', 'csv'], true)) {
             $format = 'xlsx';
         }
 
@@ -77,14 +78,19 @@ class DatasheetController extends Controller
         $timestamp = now()->format('Y-m-d_H-i');
         $filename = "datasheet_upah_{$provName}_{$timestamp}.{$format}";
 
-        $writerType = $format === 'csv'
-            ? \Maatwebsite\Excel\Excel::CSV
-            : \Maatwebsite\Excel\Excel::XLSX;
-
-        return Excel::download(
-            new CustomDatasheetExport($provinsiId, $tahunDari, $tahunSampai),
-            $filename,
-            $writerType
-        );
+        return response()->json([
+            'filename' => $filename,
+            'headers' => [
+                'ID Data',
+                'Kode Provinsi',
+                'Nama Provinsi',
+                'Tahun Periode',
+                'Nominal UMP (IDR)',
+                'Status Data',
+                'Tanggal Dikeluarkan',
+            ],
+            'rows' => (new CustomDatasheetExport($provinsiId, $tahunDari, $tahunSampai))->rows(),
+            'headerColor' => 'FF059669',
+        ]);
     }
 }

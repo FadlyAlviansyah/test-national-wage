@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Exports\UmpExport;
 use App\Http\Controllers\Controller;
 use App\Imports\UmpImport;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Maatwebsite\Excel\Facades\Excel;
 
 class UmpSpreadsheetController extends Controller
 {
@@ -16,51 +16,53 @@ class UmpSpreadsheetController extends Controller
         return view('admin.ump-spreadsheet');
     }
 
-    public function export(Request $request)
+    public function export(Request $request): JsonResponse
     {
         $format = strtolower((string) $request->query('format', 'xlsx'));
 
-        if (!in_array($format, ['xlsx', 'csv'], true)) {
+        if (! in_array($format, ['xlsx', 'csv'], true)) {
             $format = 'xlsx';
         }
 
         $timestamp = now()->format('Y-m-d_H-i-s');
         $filename = "data-ump_{$timestamp}.{$format}";
 
-        $writerType = $format === 'csv'
-            ? \Maatwebsite\Excel\Excel::CSV
-            : \Maatwebsite\Excel\Excel::XLSX;
-
-        return Excel::download(new UmpExport, $filename, $writerType);
+        return response()->json([
+            'filename' => $filename,
+            'headers' => ['kode_provinsi', 'nama_provinsi', 'tahun', 'nominal'],
+            'rows' => (new UmpExport)->rows(),
+        ]);
     }
 
     public function import(Request $request)
     {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        $validated = $request->validate([
+            'rows' => ['required', 'json'],
         ], [
-            'file.required' => 'Silakan pilih file Excel (.xlsx, .xls) atau CSV terlebih dahulu.',
-            'file.file' => 'Input harus berupa file yang valid.',
-            'file.mimes' => 'Format file harus .xlsx, .xls, atau .csv.',
-            'file.max' => 'Ukuran file maksimal 5 MB.',
+            'rows.required' => 'Silakan pilih file Excel (.xlsx) atau CSV terlebih dahulu.',
+            'rows.json' => 'Data dari file harus berupa spreadsheet ExcelJS yang valid.',
         ]);
 
-        try {
-            Excel::import(new UmpImport, $request->file('file'));
+        $rows = json_decode($validated['rows'], true, 512, JSON_THROW_ON_ERROR);
 
-            return redirect()
-                ->route('admin.ump.spreadsheet')
-                ->with('success', 'Data UMP berhasil diimport ke database.');
-        } catch (ValidationException $e) {
-            return redirect()
-                ->route('admin.ump.spreadsheet')
-                ->withErrors($e->errors())
-                ->withInput();
-        } catch (\Throwable $e) {
-            return redirect()
-                ->route('admin.ump.spreadsheet')
-                ->withErrors(['file' => 'Gagal memproses file: ' . $e->getMessage()])
-                ->withInput();
+        if (! is_array($rows) || ! array_is_list($rows) || $rows === []) {
+            throw ValidationException::withMessages([
+                'rows' => 'File tidak berisi baris data yang dapat diimpor.',
+            ]);
         }
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                throw ValidationException::withMessages([
+                    'rows' => 'Format baris spreadsheet tidak valid.',
+                ]);
+            }
+        }
+
+        (new UmpImport)->import($rows);
+
+        return redirect()
+            ->route('admin.ump.spreadsheet')
+            ->with('success', 'Data UMP berhasil diimport ke database.');
     }
 }

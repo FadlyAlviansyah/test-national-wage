@@ -28,15 +28,16 @@
             Unduh seluruh database UMP yang tersimpan ke dalam format spreadsheet terstruktur:
         </p>
         <div class="flex items-center gap-2 pt-1">
-            <a href="{{ route('admin.ump.spreadsheet.export', ['format' => 'xlsx']) }}" class="btn-tactile-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 shadow-sm">
+            <button type="button" data-excel-export data-format="xlsx" data-export-url="{{ route('admin.ump.spreadsheet.export') }}" class="btn-tactile-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 shadow-sm">
                 <i class="fa-solid fa-file-excel"></i>
                 <span>Download Excel (.xlsx)</span>
-            </a>
-            <a href="{{ route('admin.ump.spreadsheet.export', ['format' => 'csv']) }}" class="btn-tactile-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5">
+            </button>
+            <button type="button" data-excel-export data-format="csv" data-export-url="{{ route('admin.ump.spreadsheet.export') }}" class="btn-tactile-secondary px-4 py-2 text-xs inline-flex items-center gap-1.5">
                 <i class="fa-solid fa-file-csv"></i>
                 <span>Download CSV (.csv)</span>
-            </a>
+            </button>
         </div>
+        <p id="spreadsheet-status" class="text-xs text-slate-500" role="status" aria-live="polite"></p>
     </div>
 
     <!-- Kotak Import -->
@@ -45,14 +46,15 @@
             <i class="fa-solid fa-file-arrow-up text-sky-600"></i> 2. Impor Data UMP dari File
         </h2>
         <p class="text-xs text-slate-600">
-            Unggah file Excel (<code>.xlsx</code>, <code>.xls</code>) atau CSV (<code>.csv</code>) untuk memperbarui atau menambahkan baris data UMP baru secara massal.
+            Unggah file Excel (<code>.xlsx</code>) atau CSV (<code>.csv</code>) untuk memperbarui atau menambahkan baris data UMP baru secara massal. File Excel lama (<code>.xls</code>) perlu disimpan ulang sebagai <code>.xlsx</code>.
         </p>
 
-        <form action="{{ route('admin.ump.spreadsheet.import') }}" method="POST" enctype="multipart/form-data" class="space-y-4 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
+        <form id="ump-import-form" action="{{ route('admin.ump.spreadsheet.import') }}" method="POST" class="space-y-4 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
             @csrf
+            <input type="hidden" name="rows">
             <div>
                 <label for="file" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Pilih File Berkas:</label>
-                <input type="file" id="file" name="file" accept=".xlsx,.xls,.csv" required
+                <input type="file" id="file" accept=".xlsx,.csv" required
                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
             </div>
             <div>
